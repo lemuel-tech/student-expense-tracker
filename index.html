@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusLedger — Student Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --link: #0d9488;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0f766e;
+      --chart-2: #2563eb;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #0891b2;
+      --chart-6: #db2777;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --card: #111827;
+        --border: #1f2937;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #14b8a6;
+        --primary-foreground: #042f2e;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+        --link: #2dd4bf;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #14b8a6;
+        --chart-2: #60a5fa;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #22d3ee;
+        --chart-6: #f472b6;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 180ms ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -1px;
+    }
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(2px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-screen antialiased">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-start justify-between gap-3 min-w-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--foreground)]">CampusLedger</h1>
+            <button id="editSemesterBtn" title="Click to rename semester" class="text-xs px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-85 transition cursor-pointer">
+              Sem 1 · 2026/27
+            </button>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">Track your allowance, campus spending, and monthly budgets.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+        <label for="currencySelect" class="sr-only">Currency</label>
+        <select id="currencySelect" class="text-xs sm:text-sm px-2.5 py-2 rounded-lg bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+          <option value="GHS">GHS (₵)</option>
+          <option value="USD">USD ($)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="NGN">NGN (₦)</option>
+        </select>
+
+        <label for="monthSelect" class="sr-only">Month</label>
+        <select id="monthSelect" class="text-xs sm:text-sm px-2.5 py-2 rounded-lg bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer"></select>
+
+        <button id="openAddBtn" class="ml-auto sm:ml-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer whitespace-nowrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          Add Entry
+        </button>
+      </div>
+    </header>
+
+    <!-- Sample Data Banner -->
+    <div id="sampleBanner" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs">
+      <p class="text-[var(--muted-foreground)]">
+        <span class="font-medium text-[var(--foreground)]">Sample data loaded</span> so you can explore the tracker right away. All entries are saved locally in your browser.
+      </p>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="clearSampleBtn" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">Start Fresh</button>
+        <button id="dismissBannerBtn" class="px-2 py-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-[var(--border)] -mb-1" role="tablist" aria-label="Views">
+      <button data-tab="overview" role="tab" class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer">Overview</button>
+      <button data-tab="transactions" role="tab" class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer">Transactions</button>
+      <button data-tab="budgets" role="tab" class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer">Budgets</button>
+      <button data-tab="analytics" role="tab" class="tab-btn px-3.5 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition cursor-pointer">Analytics</button>
+    </nav>
+
+    <!-- Main Tab Views -->
+    <main id="tabContent" class="fade-in space-y-5">
+
+      <!-- OVERVIEW TAB -->
+      <section id="view-overview" class="space-y-5">
+        <!-- KPI Row -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Balance</p>
+            <p id="kpiBalance" class="text-xl sm:text-2xl font-semibold tabular-nums text-[var(--foreground)]">₵0.00</p>
+            <p id="kpiBalanceSub" class="text-xs text-[var(--muted-foreground)]">This month net</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Spent</p>
+            <p id="kpiSpent" class="text-xl sm:text-2xl font-semibold tabular-nums text-[var(--foreground)]">₵0.00</p>
+            <p id="kpiSpentSub" class="text-xs text-[var(--muted-foreground)]">0% of budget</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Budget Left</p>
+            <p id="kpiRemaining" class="text-xl sm:text-2xl font-semibold tabular-nums text-[var(--foreground)]">₵0.00</p>
+            <p id="kpiRemainingSub" class="text-xs text-[var(--muted-foreground)]">Safe daily spend</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Income</p>
+            <p id="kpiIncome" class="text-xl sm:text-2xl font-semibold tabular-nums text-[var(--foreground)]">₵0.00</p>
+            <p id="kpiIncomeSub" class="text-xs text-[var(--muted-foreground)]">0 entries</p>
+          </div>
+        </div>
+
+        <!-- Monthly Budget Progress -->
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Monthly Budget Progress</h2>
+              <p id="budgetSummaryText" class="text-xs text-[var(--muted-foreground)] mt-0.5">—</p>
+            </div>
+            <button data-goto="budgets" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Edit limits →</button>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="budgetBarFill" class="h-full rounded-full transition-all duration-300" style="width:0%; background-color: var(--success);"></div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] tabular-nums">
+            <span id="budgetUsedLabel">0% used</span>
+            <span id="budgetDaysLabel">— days left</span>
+          </div>
+        </div>
+
+        <!-- Quick Add Strip -->
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Quick Add Campus Expense</h2>
+            <span class="text-xs text-[var(--muted-foreground)]">Tap to log instantly</span>
+          </div>
+          <div id="quickAddStrip" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Chart + Recent Transactions -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-5 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Spending by Category</h2>
+              <span id="donutMonthLabel" class="text-xs text-[var(--muted-foreground)]"></span>
+            </div>
+            <div id="categoryDonutWrap" class="flex flex-col sm:flex-row lg:flex-col items-center gap-4 py-1"></div>
+          </div>
+
+          <div class="lg:col-span-7 p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Recent Transactions</h2>
+              <button data-goto="transactions" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">View all →</button>
+            </div>
+            <div id="recentList" class="divide-y divide-[var(--border)]"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS TAB -->
+      <section id="view-transactions" class="hidden space-y-4">
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] pointer-events-none" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input id="searchInput" type="text" placeholder="Search title, note, or category..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="toggleFiltersBtn" class="sm:hidden px-3 py-2 rounded-lg border border-[var(--border)] text-xs font-medium text-[var(--foreground)] bg-[var(--background)] cursor-pointer">Filters</button>
+              <button id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-xs sm:text-sm font-medium text-[var(--foreground)] bg-[var(--background)] hover:bg-[var(--secondary)] transition cursor-pointer whitespace-nowrap">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div id="filterRow" class="hidden sm:flex flex-wrap items-center gap-2 pt-1">
+            <select id="filterType" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+              <option value="all">All types</option>
+              <option value="expense">Expenses only</option>
+              <option value="income">Income only</option>
+            </select>
+            <select id="filterCategory" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+              <option value="all">All categories</option>
+            </select>
+            <select id="filterSort" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+              <option value="date-desc">Newest first</option>
+              <option value="date-asc">Oldest first</option>
+              <option value="amount-desc">Highest amount</option>
+              <option value="amount-asc">Lowest amount</option>
+            </select>
+            <select id="filterScope" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">
+              <option value="month">Selected month</option>
+              <option value="all">All months</option>
+            </select>
+            <span id="filteredSummary" class="text-xs text-[var(--muted-foreground)] ml-auto tabular-nums"></span>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+          <!-- Desktop Table -->
+          <div class="hidden sm:block overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-xs font-medium text-[var(--muted-foreground)]">
+                  <th class="py-3 px-4">Date</th>
+                  <th class="py-3 px-4">Description</th>
+                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4 text-right">Amount</th>
+                  <th class="py-3 px-4 text-right w-24">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody" class="divide-y divide-[var(--border)] text-sm"></tbody>
+            </table>
+          </div>
+          <!-- Mobile Cards -->
+          <div id="txMobileList" class="sm:hidden divide-y divide-[var(--border)]"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
+          <span>Data is stored privately on this device via localStorage.</span>
+          <div class="flex items-center gap-3">
+            <button id="restoreSampleBtn" class="hover:text-[var(--foreground)] underline cursor-pointer">Load sample data</button>
+            <button id="clearAllBtn" class="hover:text-[var(--error)] underline cursor-pointer">Clear all data</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUDGETS TAB -->
+      <section id="view-budgets" class="hidden space-y-5">
+        <div class="p-4 sm:p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-sm font-semibold text-[var(--foreground)]">Overall Monthly Budget</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Your total spending cap across all categories for the month.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="overallCurrencyPrefix" class="text-sm font-medium text-[var(--muted-foreground)]">₵</span>
+            <input id="overallBudgetInput" type="number" min="0" step="10" class="w-32 px-3 py-2 text-sm font-semibold tabular-nums rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+            <button id="saveOverallBudgetBtn" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">Save</button>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Category Limits</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Adjust caps for each university expense category. Changes save automatically.</p>
+            </div>
+            <button id="syncOverallFromCatsBtn" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Match overall to sum</button>
+          </div>
+          <div id="categoryBudgetsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS TAB -->
+      <section id="view-analytics" class="hidden space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4" id="insightsCards"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">6-Month Income vs Spending</h2>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-2);"></span>Income</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm inline-block" style="background: var(--chart-1);"></span>Spent</span>
+              </div>
+            </div>
+            <div id="monthlyBarChart" class="w-full overflow-x-auto"></div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-[var(--foreground)]">Spending by Day of Week</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">Selected month</span>
+            </div>
+            <div id="weekdayChart" class="w-full overflow-x-auto"></div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3">
+          <h2 class="text-sm font-semibold text-[var(--foreground)]">Smart Student Tips</h2>
+          <ul id="smartTipsList" class="space-y-2 text-xs sm:text-sm text-[var(--muted-foreground)]"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Entry Modal -->
+  <div id="entryModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center modal-backdrop p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="w-full sm:max-w-md bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-xl p-5 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-semibold text-[var(--foreground)]">Add Entry</h2>
+        <button id="closeModalBtn" aria-label="Close" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] cursor-pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="entryForm" class="space-y-3.5">
+        <input type="hidden" id="entryId" />
+
+        <!-- Type Switch -->
+        <div class="grid grid-cols-2 p-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)]">
+          <button type="button" data-type="expense" class="type-toggle py-1.5 text-xs sm:text-sm font-medium rounded-md transition cursor-pointer">Expense</button>
+          <button type="button" data-type="income" class="type-toggle py-1.5 text-xs sm:text-sm font-medium rounded-md transition cursor-pointer">Income</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="entryAmount" class="text-xs font-medium text-[var(--muted-foreground)]">Amount</label>
+            <input id="entryAmount" type="number" step="0.01" min="0.01" required placeholder="0.00" class="w-full px-3 py-2 text-sm tabular-nums rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+          </div>
+          <div class="space-y-1">
+            <label for="entryDate" class="text-xs font-medium text-[var(--muted-foreground)]">Date</label>
+            <input id="entryDate" type="date" required class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="entryTitle" class="text-xs font-medium text-[var(--muted-foreground)]">Description</label>
+          <input id="entryTitle" type="text" required placeholder="e.g., Waakye lunch, Lecture handouts" class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+        </div>
+
+        <div class="space-y-1">
+          <label for="entryCategory" class="text-xs font-medium text-[var(--muted-foreground)]">Category</label>
+          <select id="entryCategory" required class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer"></select>
+        </div>
+
+        <div class="space-y-1">
+          <label for="entryNote" class="text-xs font-medium text-[var(--muted-foreground)]">Note <span class="font-normal">(optional)</span></label>
+          <input id="entryNote" type="text" placeholder="Payment method, vendor, or reminder" class="w-full px-3 py-2 text-sm rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)]" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-3.5 py-2 rounded-lg border border-[var(--border)] text-xs sm:text-sm font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">Cancel</button>
+          <button type="submit" id="submitEntryBtn" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg bg-[var(--card)] border border-[var(--border)] shadow-lg flex items-center gap-3 text-xs sm:text-sm text-[var(--foreground)]">
+    <span id="toastMsg"></span>
+    <button id="toastUndoBtn" class="hidden font-semibold text-[var(--link)] hover:underline cursor-pointer">Undo</button>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'campusledger_student_v1';
+
+      const CURRENCIES = {
+        GHS: { symbol: '₵', label: 'GHS' },
+        USD: { symbol: '$', label: 'USD' },
+        GBP: { symbol: '£', label: 'GBP' },
+        EUR: { symbol: '€', label: 'EUR' },
+        NGN: { symbol: '₦', label: 'NGN' }
+      };
+
+      const EXPENSE_CATEGORIES = [
+        { id: 'food', name: 'Food & Canteen', color: 'var(--chart-1)', defaultBudget: 450 },
+        { id: 'transport', name: 'Transport', color: 'var(--chart-2)', defaultBudget: 180 },
+        { id: 'hostel', name: 'Hostel & Utilities', color: 'var(--chart-3)', defaultBudget: 250 },
+        { id: 'books', name: 'Books & Printing', color: 'var(--chart-4)', defaultBudget: 120 },
+        { id: 'data', name: 'Data & Airtime', color: 'var(--chart-5)', defaultBudget: 100 },
+        { id: 'tuition', name: 'Fees & Dues', color: 'var(--chart-6)', defaultBudget: 150 },
+        { id: 'health', name: 'Health & Personal', color: 'var(--chart-2)', defaultBudget: 100 },
+        { id: 'social', name: 'Social & Hangouts', color: 'var(--chart-3)', defaultBudget: 120 },
+        { id: 'other_exp', name: 'Other Expense', color: 'var(--chart-4)', defaultBudget: 80 }
+      ];
+
+      const INCOME_CATEGORIES = [
+        { id: 'allowance', name: 'Allowance', color: 'var(--success)' },
+        { id: 'scholarship', name: 'Scholarship / Stipend', color: 'var(--chart-2)' },
+        { id: 'gig', name: 'Part-time / Gig', color: 'var(--chart-5)' },
+        { id: 'refund', name: 'Refund / Other', color: 'var(--chart-6)' }
+      ];
+
+      const ALL_CATEGORIES = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
+
+      const QUICK_PRESETS = [
+        { title: 'Campus Lunch', category: 'food', amount: 25 },
+        { title: 'Trotro / Shuttle', category: 'transport', amount: 12 },
+        { title: 'Handout Printing', category: 'books', amount: 15 },
+        { title: 'Data Bundle', category: 'data', amount: 30 },
+        { title: 'Snacks & Water', category: 'food', amount: 10 },
+        { title: 'Laundry / Soap', category: 'health', amount: 20 }
+      ];
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+      function toDateStr(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+      function toMonthStr(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+      function getOffsetDateStr(monthOffset, day) {
+        const now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+        const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        const clamped = Math.min(day, Math.max(1, maxDay));
+        if (monthOffset === 0) {
+          d.setDate(Math.min(clamped, now.getDate()));
+        } else {
+          d.setDate(clamped);
+        }
+        return toDateStr(d);
+      }
+
+      function generateSampleTransactions() {
+        let id = 1;
+        const make = (type, amount, category, title, date, note = '') => ({
+          id: `sample_${id++}`, type, amount, category, title, date, note
+        });
+        const list = [
+          // Current month
+          make('income', 1400, 'allowance', 'Monthly Allowance', getOffsetDateStr(0, 1), 'MoMo transfer from home'),
+          make('income', 250, 'gig', 'Peer Tutoring Session', getOffsetDateStr(0, 10), 'CS101 group prep'),
+          make('expense', 145, 'hostel', 'Electricity & Water Top-up', getOffsetDateStr(0, 2), 'Prepaid meter share'),
+          make('expense', 32, 'food', 'Waakye & Sobolo', getOffsetDateStr(0, 3), 'Campus night market'),
+          make('expense', 14, 'transport', 'Trotro to Campus', getOffsetDateStr(0, 4), 'Round trip'),
+          make('expense', 55, 'data', 'Monthly Data Bundle', getOffsetDateStr(0, 5), 'Non-expiry bundle'),
+          make('expense', 48, 'books', 'Lecture Slides & Printing', getOffsetDateStr(0, 6), 'Bound handouts'),
+          make('expense', 28, 'food', 'Jollof Rice Lunch', getOffsetDateStr(0, 8), 'Cafeteria'),
+          make('expense', 65, 'tuition', 'Departmental Dues', getOffsetDateStr(0, 9), 'Semester registration'),
+          make('expense', 36, 'health', 'Toiletries & Laundry', getOffsetDateStr(0, 12), 'Hostel shop'),
+          make('expense', 42, 'social', 'Weekend Hangout', getOffsetDateStr(0, 14), 'Pizza with roommates'),
+          make('expense', 22, 'transport', 'Bolt Ride (Late Lab)', getOffsetDateStr(0, 15), 'Split with friend'),
+          make('expense', 38, 'food', 'Groceries & Bread', getOffsetDateStr(0, 17), 'Breakfast stock'),
+          // Previous months for analytics
+          make('income', 1300, 'allowance', 'Monthly Allowance', getOffsetDateStr(-1, 1)),
+          make('expense', 410, 'food', 'Canteen & Groceries', getOffsetDateStr(-1, 12)),
+          make('expense', 165, 'transport', 'Monthly Commute', getOffsetDateStr(-1, 16)),
+          make('expense', 190, 'hostel', 'Utilities Share', getOffsetDateStr(-1, 4)),
+          make('expense', 110, 'books', 'Lab Manual & Prints', getOffsetDateStr(-1, 9)),
+          make('expense', 85, 'data', 'Data & Airtime', getOffsetDateStr(-1, 7)),
+          make('expense', 95, 'social', 'Hall Week Event', getOffsetDateStr(-1, 21)),
+
+          make('income', 1200, 'allowance', 'Monthly Allowance', getOffsetDateStr(-2, 1)),
+          make('income', 300, 'scholarship', 'Book Grant Refund', getOffsetDateStr(-2, 14)),
+          make('expense', 390, 'food', 'Food & Snacks', getOffsetDateStr(-2, 11)),
+          make('expense', 140, 'transport', 'Trotro Passes', getOffsetDateStr(-2, 15)),
+          make('expense', 180, 'books', 'Reference Textbook', getOffsetDateStr(-2, 8)),
+          make('expense', 90, 'data', 'Internet Bundles', getOffsetDateStr(-2, 5)),
+          make('expense', 150, 'hostel', 'Electricity Token', getOffsetDateStr(-2, 2)),
+
+          make('income', 1200, 'allowance', 'Monthly Allowance', getOffsetDateStr(-3, 1)),
+          make('expense', 360, 'food', 'Canteen Meals', getOffsetDateStr(-3, 13)),
+          make('expense', 120, 'transport', 'Campus Shuttle', getOffsetDateStr(-3, 10)),
+          make('expense', 210, 'tuition', 'Course Materials Fee', getOffsetDateStr(-3, 6)),
+          make('expense', 75, 'health', 'Pharmacy & Care', getOffsetDateStr(-3, 19))
+        ];
+        return list;
+      }
+
+      function defaultCategoryBudgets() {
+        const map = {};
+        EXPENSE_CATEGORIES.forEach(c => { map[c.id] = c.defaultBudget; });
+        return map;
+      }
+
+      function createDefaultState() {
+        return {
+          currency: 'GHS',
+          semester: 'Sem 1 · 2026/27',
+          overallBudget: 1550,
+          categoryBudgets: defaultCategoryBudgets(),
+          transactions: generateSampleTransactions(),
+          isSampleData: true,
+          bannerDismissed: false
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          return {
+            ...createDefaultState(),
+            ...parsed,
+            categoryBudgets: { ...defaultCategoryBudgets(), ...(parsed.categoryBudgets || {}) },
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : []
+          };
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      let state = loadState();
+      let activeTab = 'overview';
+      let selectedMonth = toMonthStr(new Date());
+      let modalType = 'expense';
+      let lastDeleted = null;
+      let toastTimer = null;
+
+      function getCategory(id) {
+        return ALL_CATEGORIES.find(c => c.id === id) || { id, name: 'Other', color: 'var(--chart-4)' };
+      }
+
+      function fmt(amount) {
+        const cur = CURRENCIES[state.currency] || CURRENCIES.GHS;
+        const abs = Math.abs(Number(amount) || 0);
+        const num = abs.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return `${amount < 0 ? '-' : ''}${cur.symbol}${num}`;
+      }
+
+      function fmtShort(amount) {
+        const cur = CURRENCIES[state.currency] || CURRENCIES.GHS;
+        const abs = Math.abs(Number(amount) || 0);
+        if (abs >= 1000) return `${cur.symbol}${(abs / 1000).toFixed(1)}k`;
+        return `${cur.symbol}${Math.round(abs)}`;
+      }
+
+      function monthLabel(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(y, m - 1, 1);
+        return d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+      }
+
+      function formatDisplayDate(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getMonthTransactions(ym) {
+        return state.transactions
+          .filter(t => t.date && t.date.startsWith(ym))
+          .sort((a, b) => b.date.localeCompare(a.date));
+      }
+
+      function daysRemainingInMonth(ym) {
+        const now = new Date();
+        const [y, m] = ym.split('-').map(Number);
+        const totalDays = new Date(y, m, 0).getDate();
+        if (y === now.getFullYear() && m === now.getMonth() + 1) {
+          return Math.max(1, totalDays - now.getDate() + 1);
+        }
+        const selectedDate = new Date(y, m - 1, 1);
+        if (selectedDate > now) return totalDays;
+        return 0;
+      }
+
+      function showToast(msg, withUndo = false) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastMsg').textContent = msg;
+        const undoBtn = document.getElementById('toastUndoBtn');
+        undoBtn.classList.toggle('hidden', !withUndo);
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          if (!withUndo) lastDeleted = null;
+        }, withUndo ? 5000 : 2800);
+      }
+
+      function populateMonthOptions() {
+        const select = document.getElementById('monthSelect');
+        const set = new Set();
+        const now = new Date();
+        for (let i = -5; i <= 0; i++) {
+          set.add(toMonthStr(new Date(now.getFullYear(), now.getMonth() + i, 1)));
+        }
+        state.transactions.forEach(t => {
+          if (t.date && t.date.length >= 7) set.add(t.date.slice(0, 7));
+        });
+        set.add(selectedMonth);
+        const sorted = Array.from(set).sort().reverse();
+        select.innerHTML = sorted.map(ym => `<option value="${ym}" ${ym === selectedMonth ? 'selected' : ''}>${monthLabel(ym)}</option>`).join('');
+      }
+
+      function populateFilterCategories() {
+        const sel = document.getElementById('filterCategory');
+        const current = sel.value || 'all';
+        sel.innerHTML = `<option value="all">All categories</option>` +
+          `<optgroup label="Expenses">${EXPENSE_CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</optgroup>` +
+          `<optgroup label="Income">${INCOME_CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</optgroup>`;
+        sel.value = current;
+      }
+
+      function populateModalCategories() {
+        const sel = document.getElementById('entryCategory');
+        const list = modalType === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+        sel.innerHTML = list.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      }
+
+      function updateTypeToggleUI() {
+        document.querySelectorAll('.type-toggle').forEach(btn => {
+          const active = btn.dataset.type === modalType;
+          btn.className = 'type-toggle py-1.5 text-xs sm:text-sm font-medium rounded-md transition cursor-pointer ' +
+            (active
+              ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+        });
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          const isAct = btn.dataset.tab === tab;
+          btn.classList.toggle('border-[var(--primary)]', isAct);
+          btn.classList.toggle('text-[var(--foreground)]', isAct);
+          btn.classList.toggle('border-transparent', !isAct);
+          btn.classList.toggle('text-[var(--muted-foreground)]', !isAct);
+        });
+        ['overview', 'transactions', 'budgets', 'analytics'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        renderAll();
+      }
+
+      function renderQuickAdd() {
+        const wrap = document.getElementById('quickAddStrip');
+        wrap.innerHTML = QUICK_PRESETS.map((p, idx) => `
+          <button data-preset="${idx}" class="quick-preset inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+            <span>${escapeHtml(p.title)}</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">${fmt(p.amount)}</span>
+          </button>
+        `).join('');
+        wrap.querySelectorAll('.quick-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const preset = QUICK_PRESETS[Number(btn.dataset.preset)];
+            openAddModal({ type: 'expense', title: preset.title, category: preset.category, amount: preset.amount });
+          });
+        });
+      }
+
+      function renderDonut(expenses) {
+        const wrap = document.getElementById('categoryDonutWrap');
+        document.getElementById('donutMonthLabel').textContent = monthLabel(selectedMonth);
+
+        const totals = {};
+        let grandTotal = 0;
+        expenses.forEach(t => {
+          totals[t.category] = (totals[t.category] || 0) + Number(t.amount);
+          grandTotal += Number(t.amount);
+        });
+
+        if (grandTotal <= 0) {
+          wrap.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-10 text-center">No expenses logged for ${monthLabel(selectedMonth)} yet.</p>`;
+          return;
+        }
+
+        const slices = Object.entries(totals)
+          .map(([id, value]) => ({ id, value, cat: getCategory(id) }))
+          .sort((a, b) => b.value - a.value);
+
+        const r = 60;
+        const cx = 80;
+        const cy = 80;
+        const circ = 2 * Math.PI * r;
+        let offset = 0;
+
+        const arcs = slices.map(s => {
+          const frac = s.value / grandTotal;
+          const dash = Math.max(0, frac * circ - 1.5);
+          const svgArc = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.cat.color}" stroke-width="20" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" />`;
+          offset += frac * circ;
+          return svgArc;
+        }).join('');
+
+        const legend = slices.slice(0, 6).map(s => {
+          const pct = Math.round((s.value / grandTotal) * 100);
+          return `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${s.cat.color};"></span>
+                <span class="truncate text-[var(--foreground)]">${escapeHtml(s.cat.name)}</span>
+              </div>
+              <span class="tabular-nums text-[var(--muted-foreground)] shrink-0">${fmt(s.value)} <span class="opacity-75">(${pct}%)</span></span>
+            </div>
+          `;
+        }).join('');
+
+        wrap.innerHTML = `
+          <svg viewBox="0 0 160 160" class="w-40 h-40 shrink-0" role="img" aria-label="Category spending donut chart">
+            <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--secondary)" stroke-width="20" />
+            ${arcs}
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">Total</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="var(--foreground)" font-size="14" font-weight="600">${fmtShort(grandTotal)}</text>
+          </svg>
+          <div class="w-full space-y-2">${legend}</div>
+        `;
+      }
+
+      function renderOverview() {
+        const monthTx = getMonthTransactions(selectedMonth);
+        const expenses = monthTx.filter(t => t.type === 'expense');
+        const incomes = monthTx.filter(t => t.type === 'income');
+
+        const totalSpent = expenses.reduce((s, t) => s + Number(t.amount), 0);
+        const totalIncome = incomes.reduce((s, t) => s + Number(t.amount), 0);
+        const balance = totalIncome - totalSpent;
+        const budget = Number(state.overallBudget) || 0;
+        const remaining = budget - totalSpent;
+        const pct = budget > 0 ? Math.round((totalSpent / budget) * 100) : 0;
+        const daysLeft = daysRemainingInMonth(selectedMonth);
+
+        document.getElementById('kpiBalance').textContent = fmt(balance);
+        document.getElementById('kpiBalance').style.color = balance < 0 ? 'var(--error)' : 'var(--foreground)';
+        document.getElementById('kpiBalanceSub').textContent = balance >= 0 ? 'Income minus spending' : 'Spending exceeds income';
+
+        document.getElementById('kpiSpent').textContent = fmt(totalSpent);
+        document.getElementById('kpiSpentSub').textContent = `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} · ${pct}% of budget`;
+
+        document.getElementById('kpiRemaining').textContent = fmt(remaining);
+        document.getElementById('kpiRemaining').style.color = remaining < 0 ? 'var(--error)' : 'var(--foreground)';
+        document.getElementById('kpiRemainingSub').textContent = daysLeft > 0
+          ? (remaining >= 0 ? `${fmt(remaining / daysLeft)}/day safe` : 'Over monthly limit')
+          : 'Past month';
+
+        document.getElementById('kpiIncome').textContent = fmt(totalIncome);
+        document.getElementById('kpiIncomeSub').textContent = `${incomes.length} ${incomes.length === 1 ? 'entry' : 'entries'} this month`;
+
+        const barFill = document.getElementById('budgetBarFill');
+        barFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+        barFill.style.backgroundColor = pct > 95 ? 'var(--error)' : pct >= 75 ? 'var(--warning)' : 'var(--success)';
+
+        document.getElementById('budgetSummaryText').textContent = `${fmt(totalSpent)} spent of ${fmt(budget)} monthly cap`;
+        document.getElementById('budgetUsedLabel').textContent = `${pct}% used`;
+        document.getElementById('budgetDaysLabel').textContent = daysLeft > 0 ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left` : 'Month ended';
+
+        renderQuickAdd();
+        renderDonut(expenses);
+
+        const recentEl = document.getElementById('recentList');
+        const recent = monthTx.slice(0, 6);
+        if (recent.length === 0) {
+          recentEl.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">No entries for ${monthLabel(selectedMonth)}. Click <strong>Add Entry</strong> to log your first expense or allowance.</p>`;
+        } else {
+          recentEl.innerHTML = recent.map(t => {
+            const cat = getCategory(t.category);
+            const isInc = t.type === 'income';
+            return `
+              <div class="flex items-center justify-between gap-3 py-2.5">
+                <div class="min-w-0 flex items-center gap-2.5">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color};"></span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-medium text-[var(--foreground)] truncate">${escapeHtml(t.title)}</p>
+                    <p class="text-xs text-[var(--muted-foreground)] truncate">${escapeHtml(cat.name)} · ${formatDisplayDate(t.date)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-sm font-semibold tabular-nums" style="color:${isInc ? 'var(--success)' : 'var(--foreground)'};">${isInc ? '+' : '-'}${fmt(t.amount)}</span>
+                  <button data-edit="${t.id}" title="Edit" class="p-1 text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+          recentEl.querySelectorAll('[data-edit]').forEach(btn => {
+            btn.addEventListener('click', () => editTransaction(btn.dataset.edit));
+          });
+        }
+      }
+
+      function renderTransactions() {
+        const query = document.getElementById('searchInput').value.trim().toLowerCase();
+        const typeFilter = document.getElementById('filterType').value;
+        const catFilter = document.getElementById('filterCategory').value;
+        const sortBy = document.getElementById('filterSort').value;
+        const scope = document.getElementById('filterScope').value;
+
+        let list = scope === 'month' ? getMonthTransactions(selectedMonth) : [...state.transactions];
+        if (typeFilter !== 'all') list = list.filter(t => t.type === typeFilter);
+        if (catFilter !== 'all') list = list.filter(t => t.category === catFilter);
+        if (query) {
+          list = list.filter(t => {
+            const cat = getCategory(t.category).name.toLowerCase();
+            return (t.title || '').toLowerCase().includes(query) ||
+              (t.note || '').toLowerCase().includes(query) ||
+              cat.includes(query);
+          });
+        }
+
+        list.sort((a, b) => {
+          if (sortBy === 'date-asc') return a.date.localeCompare(b.date);
+          if (sortBy === 'amount-desc') return Number(b.amount) - Number(a.amount);
+          if (sortBy === 'amount-asc') return Number(a.amount) - Number(b.amount);
+          return b.date.localeCompare(a.date);
+        });
+
+        const totalExp = list.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+        document.getElementById('filteredSummary').textContent = `${list.length} shown · ${fmt(totalExp)} spent`;
+
+        const tbody = document.getElementById('txTableBody');
+        const mobile = document.getElementById('txMobileList');
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-xs text-[var(--muted-foreground)]">No matching transactions found.</td></tr>`;
+          mobile.innerHTML = `<p class="py-10 px-4 text-center text-xs text-[var(--muted-foreground)]">No matching transactions found.</p>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(t => {
+          const cat = getCategory(t.category);
+          const isInc = t.type === 'income';
+          return `
+            <tr class="hover:bg-[var(--secondary)]/40 transition">
+              <td class="py-3 px-4 text-xs text-[var(--muted-foreground)] whitespace-nowrap">${formatDisplayDate(t.date)}</td>
+              <td class="py-3 px-4">
+                <p class="font-medium text-[var(--foreground)]">${escapeHtml(t.title)}</p>
+                ${t.note ? `<p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(t.note)}</p>` : ''}
+              </td>
+              <td class="py-3 px-4 text-xs whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">
+                  <span class="w-2 h-2 rounded-full" style="background:${cat.color};"></span>
+                  ${escapeHtml(cat.name)}
+                </span>
+              </td>
+              <td class="py-3 px-4 text-right font-semibold tabular-nums whitespace-nowrap" style="color:${isInc ? 'var(--success)' : 'var(--foreground)'};">${isInc ? '+' : '-'}${fmt(t.amount)}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button data-edit="${t.id}" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] mr-2 cursor-pointer">Edit</button>
+                <button data-del="${t.id}" class="text-xs text-[var(--error)] hover:underline cursor-pointer">Delete</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        mobile.innerHTML = list.map(t => {
+          const cat = getCategory(t.category);
+          const isInc = t.type === 'income';
+          return `
+            <div class="p-3.5 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-[var(--foreground)] truncate">${escapeHtml(t.title)}</p>
+                  <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(cat.name)} · ${formatDisplayDate(t.date)}</p>
+                </div>
+                <span class="text-sm font-semibold tabular-nums shrink-0" style="color:${isInc ? 'var(--success)' : 'var(--foreground)'};">${isInc ? '+' : '-'}${fmt(t.amount)}</span>
+              </div>
+              ${t.note ? `<p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(t.note)}</p>` : ''}
+              <div class="flex items-center justify-end gap-4 pt-1">
+                <button data-edit="${t.id}" class="text-xs text-[var(--link)] cursor-pointer">Edit</button>
+                <button data-del="${t.id}" class="text-xs text-[var(--error)] cursor-pointer">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.querySelectorAll('#view-transactions [data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => editTransaction(btn.dataset.edit));
+        });
+        document.querySelectorAll('#view-transactions [data-del]').forEach(btn => {
+          btn.addEventListener('click', () => deleteTransaction(btn.dataset.del));
+        });
+      }
+
+      function renderBudgets() {
+        const cur = CURRENCIES[state.currency] || CURRENCIES.GHS;
+        document.getElementById('overallCurrencyPrefix').textContent = cur.symbol;
+        document.getElementById('overallBudgetInput').value = state.overallBudget;
+
+        const expenses = getMonthTransactions(selectedMonth).filter(t => t.type === 'expense');
+        const spentMap = {};
+        expenses.forEach(t => { spentMap[t.category] = (spentMap[t.category] || 0) + Number(t.amount); });
+
+        const grid = document.getElementById('categoryBudgetsGrid');
+        grid.innerHTML = EXPENSE_CATEGORIES.map(c => {
+          const cap = Number(state.categoryBudgets[c.id]) || 0;
+          const spent = spentMap[c.id] || 0;
+          const pct = cap > 0 ? Math.round((spent / cap) * 100) : (spent > 0 ? 100 : 0);
+          const status = pct > 100 ? { text: 'Over Budget', color: 'var(--error)' }
+            : pct >= 80 ? { text: 'Near Limit', color: 'var(--warning)' }
+            : { text: 'On Track', color: 'var(--success)' };
+
+          return `
+            <div class="p-3.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${c.color};"></span>
+                  <span class="text-sm font-medium text-[var(--foreground)] truncate">${escapeHtml(c.name)}</span>
+                </div>
+                <span class="text-xs font-medium shrink-0" style="color:${status.color};">${status.text}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${Math.min(100, pct)}%; background-color:${status.color};"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-[var(--muted-foreground)] tabular-nums">${fmt(spent)} spent (${pct}%)</span>
+                <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+                  Cap:
+                  <input data-cat-budget="${c.id}" type="number" min="0" step="10" value="${cap}" class="w-20 px-2 py-1 text-xs font-medium tabular-nums rounded-md bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] text-right" />
+                </label>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-cat-budget]').forEach(input => {
+          input.addEventListener('change', () => {
+            const val = Math.max(0, Number(input.value) || 0);
+            state.categoryBudgets[input.dataset.catBudget] = val;
+            saveState();
+            renderBudgets();
+            showToast('Category limit updated');
+          });
+        });
+      }
+
+      function renderAnalytics() {
+        const monthTx = getMonthTransactions(selectedMonth);
+        const expenses = monthTx.filter(t => t.type === 'expense');
+        const totalSpent = expenses.reduce((s, t) => s + Number(t.amount), 0);
+
+        // Average daily spend & projected month-end
+        const [y, m] = selectedMonth.split('-').map(Number);
+        const now = new Date();
+        const totalDays = new Date(y, m, 0).getDate();
+        const elapsed = (y === now.getFullYear() && m === now.getMonth() + 1) ? Math.max(1, now.getDate()) : totalDays;
+        const avgDaily = totalSpent / elapsed;
+        const projected = avgDaily * totalDays;
+
+        // Top category
+        const catTotals = {};
+        expenses.forEach(t => { catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount); });
+        const topEntry = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+        const topCatName = topEntry ? getCategory(topEntry[0]).name : '—';
+        const topCatAmt = topEntry ? topEntry[1] : 0;
+
+        const biggest = expenses.reduce((max, t) => (Number(t.amount) > (max ? Number(max.amount) : 0) ? t : max), null);
+
+        document.getElementById('insightsCards').innerHTML = `
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Avg Daily Spend</p>
+            <p class="text-xl font-semibold tabular-nums text-[var(--foreground)]">${fmt(avgDaily)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">Projected month: ${fmt(projected)}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Top Category</p>
+            <p class="text-xl font-semibold text-[var(--foreground)] truncate">${escapeHtml(topCatName)}</p>
+            <p class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmt(topCatAmt)} this month</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1">
+            <p class="text-xs font-medium text-[var(--muted-foreground)]">Largest Expense</p>
+            <p class="text-xl font-semibold tabular-nums text-[var(--foreground)]">${biggest ? fmt(biggest.amount) : fmt(0)}</p>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">${biggest ? escapeHtml(biggest.title) : 'No expenses yet'}</p>
+          </div>
+        `;
+
+        // 6-Month Grouped Bar Chart (SVG)
+        const months = [];
+        for (let i = 5; i >= 0; i--) {
+          months.push(toMonthStr(new Date(y, m - 1 - i, 1)));
+        }
+        const series = months.map(ym => {
+          const list = getMonthTransactions(ym);
+          return {
+            ym,
+            label: new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1).toLocaleDateString(undefined, { month: 'short' }),
+            income: list.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0),
+            expense: list.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0)
+          };
+        });
+
+        const maxVal = Math.max(100, ...series.flatMap(s => [s.income, s.expense]));
+        const chartW = 460;
+        const chartH = 190;
+        const padL = 44;
+        const padB = 28;
+        const padT = 14;
+        const plotW = chartW - padL - 10;
+        const plotH = chartH - padB - padT;
+        const groupW = plotW / series.length;
+
+        const gridLines = [0, 0.5, 1].map(f => {
+          const gy = padT + plotH * (1 - f);
+          return `
+            <line x1="${padL}" y1="${gy}" x2="${chartW - 6}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3" />
+            <text x="${padL - 6}" y="${gy + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${fmtShort(maxVal * f)}</text>
+          `;
+        }).join('');
+
+        const bars = series.map((s, i) => {
+          const xBase = padL + i * groupW + groupW * 0.18;
+          const bw = Math.max(8, groupW * 0.28);
+          const incH = (s.income / maxVal) * plotH;
+          const expH = (s.expense / maxVal) * plotH;
+          return `
+            <rect x="${xBase}" y="${padT + plotH - incH}" width="${bw}" height="${Math.max(0, incH)}" rx="3" fill="var(--chart-2)">
+              <title>${s.label} Income: ${fmt(s.income)}</title>
+            </rect>
+            <rect x="${xBase + bw + 4}" y="${padT + plotH - expH}" width="${bw}" height="${Math.max(0, expH)}" rx="3" fill="var(--chart-1)">
+              <title>${s.label} Spent: ${fmt(s.expense)}</title>
+            </rect>
+            <text x="${padL + i * groupW + groupW / 2}" y="${chartH - 8}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${s.label}</text>
+          `;
+        }).join('');
+
+        document.getElementById('monthlyBarChart').innerHTML = `
+          <svg viewBox="0 0 ${chartW} ${chartH}" class="w-full min-w-[320px] h-auto" role="img" aria-label="6-month income vs spending chart">
+            ${gridLines}
+            ${bars}
+          </svg>
+        `;
+
+        // Weekday Chart
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const dayTotals = [0, 0, 0, 0, 0, 0, 0];
+        expenses.forEach(t => {
+          const [yy, mm, dd] = t.date.split('-').map(Number);
+          const dow = new Date(yy, mm - 1, dd).getDay();
+          dayTotals[dow] += Number(t.amount);
+        });
+        const maxDay = Math.max(10, ...dayTotals);
+        const dwW = 460;
+        const dwH = 190;
+        const dwPlotW = dwW - padL - 10;
+        const dwGroup = dwPlotW / 7;
+
+        const dwGrid = [0, 0.5, 1].map(f => {
+          const gy = padT + plotH * (1 - f);
+          return `
+            <line x1="${padL}" y1="${gy}" x2="${dwW - 6}" y2="${gy}" stroke="var(--border)" stroke-dasharray="3 3" />
+            <text x="${padL - 6}" y="${gy + 4}" text-anchor="end" fill="var(--muted-foreground)" font-size="12">${fmtShort(maxDay * f)}</text>
+          `;
+        }).join('');
+
+        const dwBars = dayTotals.map((val, i) => {
+          const bw = Math.max(12, dwGroup * 0.52);
+          const bx = padL + i * dwGroup + (dwGroup - bw) / 2;
+          const bh = (val / maxDay) * plotH;
+          return `
+            <rect x="${bx}" y="${padT + plotH - bh}" width="${bw}" height="${Math.max(0, bh)}" rx="4" fill="var(--chart-3)">
+              <title>${dayNames[i]}: ${fmt(val)}</title>
+            </rect>
+            <text x="${padL + i * dwGroup + dwGroup / 2}" y="${dwH - 8}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12">${dayNames[i]}</text>
+          `;
+        }).join('');
+
+        document.getElementById('weekdayChart').innerHTML = `
+          <svg viewBox="0 0 ${dwW} ${dwH}" class="w-full min-w-[320px] h-auto" role="img" aria-label="Spending by day of week">
+            ${dwGrid}
+            ${dwBars}
+          </svg>
+        `;
+
+        // Smart tips
+        const tips = [];
+        const budget = Number(state.overallBudget) || 0;
+        if (budget > 0 && projected > budget) {
+          tips.push(`At your current pace (${fmt(avgDaily)}/day), you are projected to exceed your monthly budget by ${fmt(projected - budget)}.`);
+        } else if (budget > 0 && totalSpent > 0) {
+          tips.push(`You are on track to finish ${monthLabel(selectedMonth)} with about ${fmt(Math.max(0, budget - projected))} under budget.`);
+        }
+        if (topEntry && totalSpent > 0) {
+          const share = Math.round((topAmtOrVal(topEntry[1]) / totalSpent) * 100);
+          tips.push(`${escapeHtml(topCatName)} makes up ${share}% of your spending this month — setting a weekly cap here gives the biggest savings impact.`);
+        }
+        const overCats = EXPENSE_CATEGORIES.filter(c => (catTotals[c.id] || 0) > (Number(state.categoryBudgets[c.id]) || 0) && Number(state.categoryBudgets[c.id]) > 0);
+        if (overCats.length > 0) {
+          tips.push(`Over category cap: ${overCats.map(c => c.name).join(', ')}. Consider shifting funds from unused categories or adjusting limits in Budgets.`);
+        }
+        if (tips.length === 0) {
+          tips.push('Log a few expenses this month to unlock personalized spending pace and category insights.');
+        }
+
+        document.getElementById('smartTipsList').innerHTML = tips.map(t => `<li class="flex items-start gap-2"><span class="text-[var(--primary)] mt-0.5">•</span><span>${t}</span></li>`).join('');
+      }
+
+      function topAmtOrVal(v) { return Number(v) || 0; }
+
+      function renderAll() {
+        document.getElementById('currencySelect').value = state.currency;
+        document.getElementById('editSemesterBtn').textContent = state.semester;
+        populateMonthOptions();
+        populateFilterCategories();
+
+        const banner = document.getElementById('sampleBanner');
+        banner.classList.toggle('hidden', !(state.isSampleData && !state.bannerDismissed));
+
+        if (activeTab === 'overview') renderOverview();
+        if (activeTab === 'transactions') renderTransactions();
+        if (activeTab === 'budgets') renderBudgets();
+        if (activeTab === 'analytics') renderAnalytics();
+      }
+
+      function openAddModal(defaults = {}) {
+        document.getElementById('entryId').value = '';
+        modalType = defaults.type || 'expense';
+        updateTypeToggleUI();
+        populateModalCategories();
+        document.getElementById('modalTitle').textContent = defaults.title ? `Log ${defaults.title}` : 'Add Entry';
+        document.getElementById('submitEntryBtn').textContent = 'Save Entry';
+        document.getElementById('entryAmount').value = defaults.amount != null ? defaults.amount : '';
+        document.getElementById('entryTitle').value = defaults.title || '';
+        document.getElementById('entryDate').value = toDateStr(new Date());
+        document.getElementById('entryNote').value = defaults.note || '';
+        if (defaults.category) document.getElementById('entryCategory').value = defaults.category;
+        document.getElementById('entryModal').classList.remove('hidden');
+        setTimeout(() => document.getElementById('entryAmount').focus(), 40);
+      }
+
+      function editTransaction(id) {
+        const tx = state.transactions.find(t => t.id === id);
+        if (!tx) return;
+        document.getElementById('entryId').value = tx.id;
+        modalType = tx.type;
+        updateTypeToggleUI();
+        populateModalCategories();
+        document.getElementById('modalTitle').textContent = 'Edit Entry';
+        document.getElementById('submitEntryBtn').textContent = 'Update Entry';
+        document.getElementById('entryAmount').value = tx.amount;
+        document.getElementById('entryTitle').value = tx.title;
+        document.getElementById('entryDate').value = tx.date;
+        document.getElementById('entryCategory').value = tx.category;
+        document.getElementById('entryNote').value = tx.note || '';
+        document.getElementById('entryModal').classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('entryModal').classList.add('hidden');
+      }
+
+      function deleteTransaction(id) {
+        const idx = state.transactions.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        lastDeleted = { item: state.transactions[idx], index: idx };
+        state.transactions.splice(idx, 1);
+        saveState();
+        renderAll();
+        showToast('Entry deleted', true);
+      }
+
+      function exportCsv() {
+        const headers = ['Date', 'Type', 'Title', 'Category', 'Amount', 'Currency', 'Note'];
+        const rows = state.transactions
+          .slice()
+          .sort((a, b) => b.date.localeCompare(a.date))
+          .map(t => [
+            t.date,
+            t.type,
+            `"${String(t.title || '').replace(/"/g, '""')}"`,
+            `"${getCategory(t.category).name}"`,
+            Number(t.amount).toFixed(2),
+            state.currency,
+            `"${String(t.note || '').replace(/"/g, '""')}"`
+          ].join(','));
+        const csv = [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `campusledger-expenses-${toDateStr(new Date())}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('CSV exported');
+      }
+
+      // Wire events
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      document.querySelectorAll('[data-goto]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+      });
+
+      document.getElementById('currencySelect').addEventListener('change', (e) => {
+        state.currency = e.target.value;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('monthSelect').addEventListener('change', (e) => {
+        selectedMonth = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('editSemesterBtn').addEventListener('click', () => {
+        const next = prompt('Rename your semester or term:', state.semester);
+        if (next && next.trim()) {
+          state.semester = next.trim();
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('openAddBtn').addEventListener('click', () => openAddModal());
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+      document.getElementById('entryModal').addEventListener('click', (e) => {
+        if (e.target.id === 'entryModal') closeModal();
+      });
+
+      document.querySelectorAll('.type-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          modalType = btn.dataset.type;
+          updateTypeToggleUI();
+          populateModalCategories();
+        });
+      });
+
+      document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = document.getElementById('entryId').value;
+        const amount = parseFloat(document.getElementById('entryAmount').value);
+        const title = document.getElementById('entryTitle').value.trim();
+        const date = document.getElementById('entryDate').value;
+        const category = document.getElementById('entryCategory').value;
+        const note = document.getElementById('entryNote').value.trim();
+        if (!amount || amount <= 0 || !title || !date) return;
+
+        if (id) {
+          const idx = state.transactions.findIndex(t => t.id === id);
+          if (idx !== -1) {
+            state.transactions[idx] = { ...state.transactions[idx], type: modalType, amount, title, date, category, note };
+          }
+          showToast('Entry updated');
+        } else {
+          state.transactions.push({
+            id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            type: modalType,
+            amount,
+            title,
+            date,
+            category,
+            note
+          });
+          selectedMonth = date.slice(0, 7);
+          showToast(modalType === 'income' ? 'Income logged' : 'Expense logged');
+        }
+
+        saveState();
+        closeModal();
+        renderAll();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', renderTransactions);
+      document.getElementById('filterType').addEventListener('change', renderTransactions);
+      document.getElementById('filterCategory').addEventListener('change', renderTransactions);
+      document.getElementById('filterSort').addEventListener('change', renderTransactions);
+      document.getElementById('filterScope').addEventListener('change', renderTransactions);
+      document.getElementById('toggleFiltersBtn').addEventListener('click', () => {
+        const row = document.getElementById('filterRow');
+        row.classList.toggle('hidden');
+        row.classList.toggle('flex');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+
+      document.getElementById('saveOverallBudgetBtn').addEventListener('click', () => {
+        const val = Math.max(0, Number(document.getElementById('overallBudgetInput').value) || 0);
+        state.overallBudget = val;
+        saveState();
+        renderAll();
+        showToast('Overall budget saved');
+      });
+
+      document.getElementById('syncOverallFromCatsBtn').addEventListener('click', () => {
+        const sum = EXPENSE_CATEGORIES.reduce((s, c) => s + (Number(state.categoryBudgets[c.id]) || 0), 0);
+        state.overallBudget = sum;
+        saveState();
+        renderAll();
+        showToast(`Overall budget set to ${fmt(sum)}`);
+      });
+
+      document.getElementById('clearSampleBtn').addEventListener('click', () => {
+        if (!confirm('Remove all sample entries and start with a blank tracker?')) return;
+        state.transactions = [];
+        state.isSampleData = false;
+        state.bannerDismissed = true;
+        saveState();
+        renderAll();
+        showToast('Cleared sample data — ready for yours!');
+      });
+
+      document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+        state.bannerDismissed = true;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('restoreSampleBtn').addEventListener('click', () => {
+        if (!confirm('Replace current entries with sample student data?')) return;
+        state.transactions = generateSampleTransactions();
+        state.isSampleData = true;
+        state.bannerDismissed = false;
+        saveState();
+        renderAll();
+        showToast('Sample data loaded');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (!confirm('Delete ALL transactions permanently?')) return;
+        state.transactions = [];
+        state.isSampleData = false;
+        state.bannerDismissed = true;
+        saveState();
+        renderAll();
+        showToast('All transactions cleared');
+      });
+
+      document.getElementById('toastUndoBtn').addEventListener('click', () => {
+        if (!lastDeleted) return;
+        state.transactions.splice(lastDeleted.index, 0, lastDeleted.item);
+        lastDeleted = null;
+        saveState();
+        document.getElementById('toast').classList.add('hidden');
+        renderAll();
+        showToast('Entry restored');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+
+      // Boot
+      switchTab('overview');
+    })();
+  </script>
+</body>
+</html>
